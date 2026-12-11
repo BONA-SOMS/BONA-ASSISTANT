@@ -89,7 +89,8 @@ public class AssistantService extends AccessibilityService {
         button.setTextSize(27);
         button.setGravity(Gravity.CENTER);
         button.setTextColor(0xFFFFFFFF);
-        button.setElevation(dp(12));\n        button.setBackground(shape(0xE6259CF4, 0xCCFFFFFF));
+        button.setElevation(dp(12));
+        button.setBackground(shape(0xE6259CF4, 0xCCFFFFFF));
         bubble = button;
         bubbleParams = overlayParams(dp(58), dp(58), Gravity.TOP | Gravity.END);
         bubbleParams.x = dp(14);
@@ -218,7 +219,19 @@ public class AssistantService extends AccessibilityService {
             }
             card.addView(row, new LinearLayout.LayoutParams(-1, -2));
         }
-        TextView hide = new TextView(this);\n        hide.setText("⌄   Hide floating button");\n        hide.setTextColor(0xFFFFFFFF);\n        hide.setTextSize(14);\n        hide.setGravity(Gravity.CENTER);\n        hide.setPadding(0, dp(13), 0, dp(13));\n        hide.setBackground(shape(0x55FFFFFF, 0x55FFFFFF));\n        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, dp(48));\n        hp.topMargin = dp(8);\n        card.addView(hide, hp);\n        hide.setOnClickListener(v -> { closePanel(); hideBubbleAndNotify(); });\n\n        TextView footer = new TextView(this);
+        TextView hide = new TextView(this);
+        hide.setText("⌄   Hide floating button");
+        hide.setTextColor(0xFFFFFFFF);
+        hide.setTextSize(14);
+        hide.setGravity(Gravity.CENTER);
+        hide.setPadding(0, dp(13), 0, dp(13));
+        hide.setBackground(shape(0x55FFFFFF, 0x55FFFFFF));
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, dp(48));
+        hp.topMargin = dp(8);
+        card.addView(hide, hp);
+        hide.setOnClickListener(v -> { closePanel(); hideBubbleAndNotify(); });
+
+        TextView footer = new TextView(this);
         footer.setText("BONA ASSISTANT  •  LIQUID GLASS");
         footer.setTextColor(0xFFB8C8DA);
         footer.setTextSize(10);
@@ -270,7 +283,8 @@ public class AssistantService extends AccessibilityService {
         NotificationManager nm = (NotificationManager)getSystemService(NOTIFICATION_SERVICE);
         nm.cancel(NOTIFICATION_ID);
     }
-\n    private void launchAssistant() {
+
+    private void launchAssistant() {
         try {
             Intent i = new Intent(Intent.ACTION_ASSIST);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
