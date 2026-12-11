@@ -1,6 +1,10 @@
 package com.bona.assistant;
 
 import android.accessibilityservice.AccessibilityService;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.content.Context;
 import android.content.Intent;
@@ -24,6 +28,9 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 public class AssistantService extends AccessibilityService {
+    private static final String CHANNEL_ID = "bona_assistant_status";
+    private static final int NOTIFICATION_ID = 4107;
+    private static final String ACTION_SHOW = "com.bona.assistant.SHOW_FLOATING_BUTTON";
     private WindowManager windowManager;
     private View bubble;
     private View panel;
@@ -38,6 +45,14 @@ public class AssistantService extends AccessibilityService {
         super.onServiceConnected();
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
         showBubble();
+    }
+
+    @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && ACTION_SHOW.equals(intent.getAction())) {
+            dismissHiddenNotification();
+            showBubble();
+        }
+        return START_STICKY;
     }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent event) { }
@@ -74,7 +89,7 @@ public class AssistantService extends AccessibilityService {
         button.setTextSize(27);
         button.setGravity(Gravity.CENTER);
         button.setTextColor(0xFFFFFFFF);
-        button.setBackground(shape(0xDD1688E8, 0x99FFFFFF));
+        button.setElevation(dp(12));\n        button.setBackground(shape(0xE6259CF4, 0xCCFFFFFF));
         bubble = button;
         bubbleParams = overlayParams(dp(58), dp(58), Gravity.TOP | Gravity.END);
         bubbleParams.x = dp(14);
@@ -203,7 +218,7 @@ public class AssistantService extends AccessibilityService {
             }
             card.addView(row, new LinearLayout.LayoutParams(-1, -2));
         }
-        TextView footer = new TextView(this);
+        TextView hide = new TextView(this);\n        hide.setText("⌄   Hide floating button");\n        hide.setTextColor(0xFFFFFFFF);\n        hide.setTextSize(14);\n        hide.setGravity(Gravity.CENTER);\n        hide.setPadding(0, dp(13), 0, dp(13));\n        hide.setBackground(shape(0x553FFFFFF, 0x55FFFFFF));\n        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, dp(48));\n        hp.topMargin = dp(8);\n        card.addView(hide, hp);\n        hide.setOnClickListener(v -> { closePanel(); hideBubbleAndNotify(); });\n\n        TextView footer = new TextView(this);
         footer.setText("BONA ASSISTANT  •  LIQUID GLASS");
         footer.setTextColor(0xFFB8C8DA);
         footer.setTextSize(10);
@@ -213,7 +228,49 @@ public class AssistantService extends AccessibilityService {
         return card;
     }
 
-    private void launchAssistant() {
+
+    private void hideBubbleAndNotify() {
+        if (bubble != null) {
+            try { windowManager.removeView(bubble); } catch (Exception ignored) { }
+            bubble = null;
+        }
+        postRestoreNotification();
+    }
+
+    private void ensureNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationManager nm = (NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+            NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "BONA Assistant", NotificationManager.IMPORTANCE_LOW);
+            channel.setDescription("A shortcut to restore the BONA floating button when it is hidden.");
+            nm.createNotificationChannel(channel);
+        }
+    }
+
+    private void postRestoreNotification() {
+        ensureNotificationChannel();
+        Intent show = new Intent(this, AssistantService.class);
+        show.setAction(ACTION_SHOW);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
+        PendingIntent showPending = PendingIntent.getService(this, 4108, show, flags);
+        Notification.Builder builder = Build.VERSION.SDK_INT >= 26
+                ? new Notification.Builder(this, CHANNEL_ID) : new Notification.Builder(this);
+        builder.setSmallIcon(android.R.drawable.ic_menu_view)
+                .setContentTitle("BONA ASSISTANT is hidden")
+                .setContentText("Tap SHOW to bring back your floating Liquid Glass button.")
+                .setContentIntent(showPending)
+                .setAutoCancel(true)
+                .setOngoing(false)
+                .addAction(android.R.drawable.ic_menu_view, "SHOW BUTTON", showPending);
+        NotificationManager nm = (NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+        nm.notify(NOTIFICATION_ID, builder.build());
+    }
+
+    private void dismissHiddenNotification() {
+        NotificationManager nm = (NotificationManager)getSystemService(NOTIFICATION_SERVICE);
+        nm.cancel(NOTIFICATION_ID);
+    }
+\n    private void launchAssistant() {
         try {
             Intent i = new Intent(Intent.ACTION_ASSIST);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
