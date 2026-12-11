@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">BONA ASSISTANT</string>
+    <string name="accessibility_description">Shows a floating BONA control button and provides system actions when you tap its controls.</string>
+</resources>
