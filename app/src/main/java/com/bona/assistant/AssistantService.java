@@ -5,6 +5,11 @@ import android.accessibilityservice.AccessibilityServiceInfo;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.PixelFormat;
+import android.graphics.Bitmap;
+import android.graphics.ColorSpace;
+import android.content.ContentValues;
+import android.provider.MediaStore;
+import java.io.OutputStream;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioManager;
 import android.net.Uri;
@@ -65,7 +70,7 @@ public class AssistantService extends AccessibilityService {
     private void showBubble() {
         if (bubble != null || windowManager == null) return;
         TextView button = new TextView(this);
-        button.setText("♟");
+        button.setText("♿");
         button.setTextSize(27);
         button.setGravity(Gravity.CENTER);
         button.setTextColor(0xFFFFFFFF);
@@ -240,20 +245,42 @@ public class AssistantService extends AccessibilityService {
     }
 
     private void captureScreen() {
-        if (Build.VERSION.SDK_INT >= 28) {
-            takeScreenshot(android.view.Display.DEFAULT_DISPLAY, getMainExecutor(),
-                new TakeScreenshotCallback() {
-                    @Override public void onSuccess(ScreenshotResult result) {
-                        Toast.makeText(AssistantService.this, "Screenshot captured", Toast.LENGTH_SHORT).show();
-                        result.getHardwareBuffer().close();
-                    }
-                    @Override public void onFailure(int errorCode) {
-                        Toast.makeText(AssistantService.this, "Screenshot blocked by Android", Toast.LENGTH_SHORT).show();
-                    }
-                });
-        } else {
-            Toast.makeText(this, "Screenshot requires Android 9 or newer", Toast.LENGTH_SHORT).show();
+        if (Build.VERSION.SDK_INT < 30) {
+            Toast.makeText(this, "Screenshot requires Android 11 or newer", Toast.LENGTH_SHORT).show();
+            return;
         }
+        takeScreenshot(android.view.Display.DEFAULT_DISPLAY, getMainExecutor(),
+            new TakeScreenshotCallback() {
+                @Override public void onSuccess(ScreenshotResult result) {
+                    android.hardware.HardwareBuffer buffer = result.getHardwareBuffer();
+                    Bitmap hardwareBitmap = null;
+                    try {
+                        hardwareBitmap = Bitmap.wrapHardwareBuffer(buffer, result.getColorSpace());
+                        if (hardwareBitmap == null) throw new IllegalStateException("Could not read screenshot");
+                        Bitmap bitmap = hardwareBitmap.copy(Bitmap.Config.ARGB_8888, false);
+                        ContentValues values = new ContentValues();
+                        values.put(MediaStore.Images.Media.DISPLAY_NAME, "BONA_" + System.currentTimeMillis() + ".png");
+                        values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+                        values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/BONA ASSISTANT");
+                        Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+                        if (uri == null) throw new IllegalStateException("Could not create image");
+                        try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                            if (out == null || !bitmap.compress(Bitmap.CompressFormat.PNG, 100, out))
+                                throw new IllegalStateException("Could not save image");
+                        }
+                        bitmap.recycle();
+                        Toast.makeText(AssistantService.this, "Screenshot saved to Pictures/BONA ASSISTANT", Toast.LENGTH_LONG).show();
+                    } catch (Exception e) {
+                        Toast.makeText(AssistantService.this, "Could not save screenshot", Toast.LENGTH_SHORT).show();
+                    } finally {
+                        if (hardwareBitmap != null) hardwareBitmap.recycle();
+                        buffer.close();
+                    }
+                }
+                @Override public void onFailure(int errorCode) {
+                    Toast.makeText(AssistantService.this, "Screenshot blocked by Android", Toast.LENGTH_SHORT).show();
+                }
+            });
     }
 
     @Override public void onDestroy() {
