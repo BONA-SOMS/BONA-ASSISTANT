@@ -218,7 +218,7 @@ public class AssistantService extends AccessibilityService {
             }
             card.addView(row, new LinearLayout.LayoutParams(-1, -2));
         }
-        TextView hide = new TextView(this);\n        hide.setText("⌄   Hide floating button");\n        hide.setTextColor(0xFFFFFFFF);\n        hide.setTextSize(14);\n        hide.setGravity(Gravity.CENTER);\n        hide.setPadding(0, dp(13), 0, dp(13));\n        hide.setBackground(shape(0x553FFFFFF, 0x55FFFFFF));\n        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, dp(48));\n        hp.topMargin = dp(8);\n        card.addView(hide, hp);\n        hide.setOnClickListener(v -> { closePanel(); hideBubbleAndNotify(); });\n\n        TextView footer = new TextView(this);
+        TextView hide = new TextView(this);\n        hide.setText("⌄   Hide floating button");\n        hide.setTextColor(0xFFFFFFFF);\n        hide.setTextSize(14);\n        hide.setGravity(Gravity.CENTER);\n        hide.setPadding(0, dp(13), 0, dp(13));\n        hide.setBackground(shape(0x55FFFFFF, 0x55FFFFFF));\n        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, dp(48));\n        hp.topMargin = dp(8);\n        card.addView(hide, hp);\n        hide.setOnClickListener(v -> { closePanel(); hideBubbleAndNotify(); });\n\n        TextView footer = new TextView(this);
         footer.setText("BONA ASSISTANT  •  LIQUID GLASS");
         footer.setTextColor(0xFFB8C8DA);
         footer.setTextSize(10);
